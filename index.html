@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<script>
+  // Some in-app browsers (e.g. WhatsApp's built-in file preview) misreport the
+  // layout viewport and ignore "device-width", causing the page to render at a
+  // wrong (often larger) width with dead space on one side. Force the viewport
+  // meta to the browser's actual reported width as soon as possible.
+  (function(){
+    try{
+      var w = Math.min(window.innerWidth || document.documentElement.clientWidth, screen.width || window.innerWidth);
+      if (w && w > 0){
+        var mv = document.querySelector('meta[name="viewport"]');
+        if (mv) mv.setAttribute('content','width=' + w + ', initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
+      }
+    }catch(e){}
+  })();
+</script>
+<title>TrustFix</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --canvas:#FFFFFF;
+  --surface:#FAFAF9;
+  --surface-2:#FBEFE4;
+  --ink:#22262B;
+  --muted:#7A828B;
+  --muted-2:#A5ABB2;
+  --border:#ECEEF0;
+  --primary:#F47B20;
+  --primary-deep:#D9600A;
+  --primary-tint:#FFF1E4;
+  --success:#1AA971;
+  --success-tint:#E7F7EF;
+  --danger:#E5484D;
+  --danger-tint:#FDEBEC;
+  --gold:#F2A93B;
+  --radius-lg:26px;
+  --radius-md:18px;
+  --radius-sm:12px;
+  --shadow-card:0 10px 28px rgba(34,38,43,0.07), 0 2px 6px rgba(34,38,43,0.04);
+  --shadow-pop:0 20px 44px rgba(34,38,43,0.16);
+  --font-d:'Sora',sans-serif;
+  --font-b:'Inter',sans-serif;
+  --appbar-h:64px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0; width:100%; overflow-x:hidden;}
+body{
+  font-family:var(--font-b);
+  color:var(--ink);
+  background:
+    radial-gradient(circle at 8% 0%, #FFF4E9 0%, transparent 40%),
+    radial-gradient(circle at 96% 100%, #FFF4E9 0%, transparent 35%),
+    #F6F5F3;
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit; text-decoration:none;}
+button{font-family:var(--font-b);}
+:focus-visible{outline:2px solid var(--primary); outline-offset:2px; border-radius:6px;}
+@media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important;} }
+
+/* ---------------- APP BAR ---------------- */
+.appbar{
+  position:sticky; top:0; z-index:50; height:var(--appbar-h);
+  background:rgba(255,255,255,0.9); backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:10px; padding:0 14px;
+  max-width:100vw;
+}
+@media (min-width:480px){ .appbar{gap:14px; padding:0 18px;} }
+.hamburger{
+  width:36px;height:36px;border-radius:11px;background:var(--surface);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center; cursor:pointer; flex-shrink:0;
+}
+@media (min-width:480px){ .hamburger{width:38px;height:38px;} }
+@media (min-width:1100px){ .hamburger{display:none;} }
+.brand{display:flex; align-items:center; gap:8px; cursor:pointer; min-width:0; flex-shrink:1;}
+.brand-mark{
+  width:32px;height:32px;border-radius:10px;
+  background:linear-gradient(135deg,var(--primary),var(--primary-deep));
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 14px rgba(244,123,32,0.32); flex-shrink:0;
+}
+@media (min-width:480px){ .brand-mark{width:36px;height:36px;border-radius:11px;} }
+.brand-name{font-family:var(--font-d);font-weight:800;font-size:15px;letter-spacing:-0.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+@media (min-width:480px){ .brand-name{font-size:18px;} }
+.brand-tag{font-size:11px;color:var(--muted);margin-top:-2px; display:none;}
+@media (min-width:640px){ .brand-tag{display:block;} }
+.appbar-spacer{flex:1; min-width:0;}
+.role-toggle{
+  display:flex; background:#fff; border:1px solid var(--border); border-radius:999px;
+  padding:3px; box-shadow:var(--shadow-card); flex-shrink:0;
+}
+.role-toggle button{
+  border:none;background:transparent;padding:7px 10px;border-radius:999px;
+  font-weight:600;font-size:11.5px;color:var(--muted);cursor:pointer; white-space:nowrap;
+  transition:background .2s ease, color .2s ease;
+}
+.role-toggle .lbl-short{display:inline;}
+.role-toggle .lbl-full{display:none;}
+@media (min-width:400px){
+  .role-toggle .lbl-short{display:none;}
+  .role-toggle .lbl-full{display:inline;}
+  .role-toggle button{padding:8px 14px; font-size:12.5px;}
+}
+@media (min-width:480px){ .role-toggle button{padding:9px 17px; font-size:13px;} }
+.role-toggle button.active{background:var(--primary);color:#fff;box-shadow:0 6px 14px rgba(244,123,32,0.32);}
+body.onboarding .role-toggle{visibility:hidden;}
+
+/* ---------------- SHELL / LAYOUT ---------------- */
+.app-shell{display:flex; align-items:flex-start; min-height:calc(100vh - var(--appbar-h));}
+.sidebar{
+  display:none; flex:0 0 268px; padding:22px 14px 40px;
+  border-right:1px solid var(--border);
+  position:sticky; top:var(--appbar-h); max-height:calc(100vh - var(--appbar-h)); overflow-y:auto;
+}
+@media (min-width:1100px){ .sidebar{display:block;} }
+body.onboarding .sidebar{visibility:hidden;}
+
+.content-area{flex:1; min-width:0; max-width:100%; display:flex; justify-content:center; padding:0 0 96px;}
+@media (min-width:1100px){ .content-area{padding-bottom:48px;} }
+body.onboarding .content-area{padding-bottom:40px;}
+.screen-scroll{width:100%; min-width:0; max-width:100%; padding:0;}
+@media (min-width:640px){ .screen-scroll{max-width:600px; padding:18px 0 0;} }
+@media (min-width:1100px){ .screen-scroll{max-width:760px; padding:28px 0 0;} }
+@media (min-width:1500px){ .screen-scroll{max-width:860px;} }
+
+/* nav link styles shared by sidebar + drawer */
+.nav-section-label{
+  font-family:var(--font-d); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--muted-2); margin:18px 10px 8px; font-weight:700;
+}
+.nav-section-label:first-child{margin-top:2px;}
+.nav-link{
+  display:flex; align-items:center; gap:11px; width:100%; text-align:left;
+  border:none; background:transparent; padding:10px 10px; border-radius:12px;
+  font-size:13.5px; color:var(--ink); cursor:pointer; font-weight:500;
+}
+.nav-link:hover{background:var(--surface);}
+.nav-link.active{background:var(--primary-tint); color:var(--primary-deep); font-weight:700;}
+.nav-link .ic{width:18px; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--muted-2);}
+.nav-link.active .ic{color:var(--primary);}
+.nav-link .dot{width:6px;height:6px;border-radius:50%;background:var(--muted-2); flex-shrink:0;}
+.nav-link.active .dot{background:var(--primary);}
+.nav-divider{height:1px;background:var(--border); margin:14px 8px;}
+
+/* ---------------- BOTTOM TAB BAR (mobile/tablet) ---------------- */
+.bottom-tabbar{
+  position:fixed; bottom:0; left:0; right:0; z-index:55;
+  background:#fff; border-top:1px solid var(--border); display:flex; height:72px;
+}
+@media (min-width:1100px){ .bottom-tabbar{display:none;} }
+@media (min-width:640px) and (max-width:1099px){
+  .bottom-tabbar{max-width:600px; left:50%; transform:translateX(-50%);
+    border-left:1px solid var(--border); border-right:1px solid var(--border); border-radius:18px 18px 0 0; box-shadow:var(--shadow-pop);}
+}
+body.onboarding .bottom-tabbar{display:none !important;}
+.tab{
+  flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+  cursor:pointer; color:var(--muted-2); border:none; background:none;
+}
+.tab.active{color:var(--primary);}
+.tab span{font-size:10.5px; font-weight:700;}
+
+/* ---------------- MOBILE DRAWER ---------------- */
+.drawer-overlay{
+  position:fixed; inset:0; background:rgba(20,20,20,0.42); z-index:60;
+  opacity:0; pointer-events:none; transition:opacity .2s ease;
+}
+.drawer-overlay.open{opacity:1; pointer-events:auto;}
+.drawer{
+  position:fixed; top:0; left:0; bottom:0; width:82%; max-width:300px; background:#fff; z-index:61;
+  transform:translateX(-100%); transition:transform .25s ease; padding:20px 14px 30px; overflow-y:auto;
+  box-shadow:var(--shadow-pop);
+}
+.drawer.open{transform:translateX(0);}
+.drawer-head{display:flex; align-items:center; gap:10px; padding:4px 8px 14px; border-bottom:1px solid var(--border); margin-bottom:10px;}
+@media (min-width:1100px){ .drawer, .drawer-overlay{display:none !important;} }
+
+/* ---------------- SHARED SCREEN COMPONENTS ---------------- */
+.topbar{display:flex; align-items:center; gap:12px; padding:18px 20px 14px;}
+.iconbtn{
+  width:36px;height:36px;border-radius:12px;background:var(--surface);
+  display:flex;align-items:center;justify-content:center;border:1px solid var(--border);
+  cursor:pointer; flex-shrink:0;
+}
+.topbar h2{font-family:var(--font-d);font-size:17px;font-weight:700;margin:0;letter-spacing:-0.01em;}
+.topbar .sub{font-size:11.5px;color:var(--muted);margin-top:1px;}
+.px{padding-left:20px;padding-right:20px;}
+.section-title{font-family:var(--font-d); font-weight:700; font-size:14px; margin:18px 20px 10px; letter-spacing:-0.01em;}
+.section-title.tight{margin-top:6px;}
+.row-between{display:flex;align-items:center;justify-content:space-between;}
+
+.search-pill{margin:4px 20px 6px; display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:12px 14px;}
+.search-pill input{border:none;background:transparent;outline:none;font-size:13.5px;color:var(--ink);width:100%;font-family:var(--font-b);}
+.search-pill input::placeholder{color:var(--muted-2);}
+
+.chiprow{display:flex; gap:8px; overflow-x:auto; padding:2px 20px 4px;}
+.chiprow::-webkit-scrollbar{display:none;}
+.chip{
+  flex-shrink:0; padding:9px 15px; border-radius:999px; background:var(--surface);
+  border:1px solid var(--border); font-size:12.5px; font-weight:600; color:var(--ink); cursor:pointer;
+  display:flex; align-items:center; gap:6px; white-space:nowrap;
+}
+.chip.active{background:var(--primary); color:#fff; border-color:var(--primary);}
+
+.cat-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; padding:6px 20px 4px;}
+@media (min-width:480px){ .cat-grid{gap:16px;} }
+.cat-item{display:flex; flex-direction:column; align-items:center; gap:7px; cursor:pointer;}
+.cat-ic{width:56px;height:56px;border-radius:18px;background:var(--surface-2); display:flex;align-items:center;justify-content:center; border:1px solid #F5E3CE;}
+.cat-item span{font-size:11px; font-weight:600; color:var(--ink); text-align:center;}
+
+.card{background:#fff; border:1px solid var(--border); border-radius:var(--radius-md); box-shadow:var(--shadow-card); padding:16px;}
+.pro-card{
+  margin:10px 20px; padding:14px; display:flex; gap:12px; align-items:flex-start;
+  background:#fff; border:1px solid var(--border); border-radius:var(--radius-md); box-shadow:var(--shadow-card); cursor:pointer;
+}
+.avatar{width:54px;height:54px;border-radius:16px;flex-shrink:0; background:linear-gradient(135deg,#FFD9B0,#F47B20); display:flex;align-items:center;justify-content:center; color:#fff; font-family:var(--font-d); font-weight:700; font-size:16px;}
+.pro-name-row{display:flex;align-items:center;gap:6px; flex-wrap:wrap;}
+.pro-name{font-family:var(--font-d); font-weight:700; font-size:14.5px;}
+.badge-verified{display:flex; align-items:center; gap:3px; background:var(--success-tint); color:var(--success); font-size:10px; font-weight:700; padding:3px 7px; border-radius:999px;}
+.pro-meta{font-size:12px; color:var(--muted); margin-top:2px;}
+.rating-row{display:flex; align-items:center; gap:6px; margin-top:6px;}
+.stars{color:var(--gold); font-size:12px; letter-spacing:1px;}
+.price-tag{margin-left:auto; font-family:var(--font-d); font-weight:700; font-size:13.5px; color:var(--primary-deep); flex-shrink:0;}
+
+.btn{border:none; border-radius:14px; padding:14px 18px; font-weight:700; font-size:14px; cursor:pointer; text-align:center; width:100%; display:flex; align-items:center; justify-content:center; gap:8px;}
+.btn-primary{background:var(--primary); color:#fff; box-shadow:0 10px 20px rgba(244,123,32,0.28);}
+.btn-primary:active{background:var(--primary-deep);}
+.btn-secondary{background:#fff; color:var(--ink); border:1.5px solid var(--border);}
+.btn-danger-outline{background:var(--danger-tint); color:var(--danger); border:1.5px solid #F6C7C9;}
+.btn-sm{padding:10px 14px; font-size:12.5px; width:auto;}
+.btn-row{display:flex; gap:10px;}
+
+.field{margin:10px 20px;}
+.field label{font-size:12px; font-weight:600; color:var(--muted); margin-bottom:6px; display:block;}
+.field input, .field textarea, .field select{width:100%; min-width:0; border:1.5px solid var(--border); border-radius:14px; padding:13px 14px; font-size:13.5px; outline:none; color:var(--ink); background:#fff; font-family:var(--font-b);}
+.field textarea{resize:none; min-height:76px;}
+.field input:focus, .field textarea:focus, .field select:focus{border-color:var(--primary);}
+.field-row{display:flex; gap:10px; margin:0 20px; min-width:0;}
+.field-row .field{flex:1; min-width:0; margin:10px 0;}
+
+.bottom-cta{padding:18px 20px 8px;}
+.empty-state{display:flex; flex-direction:column; align-items:center; text-align:center; padding:60px 32px; gap:10px;}
+.empty-ic{width:60px;height:60px;border-radius:20px;background:var(--surface); display:flex; align-items:center; justify-content:center;}
+.empty-state h3{font-family:var(--font-d); font-size:15px; margin:4px 0 0;}
+.empty-state p{font-size:12.5px; color:var(--muted); margin:0; line-height:1.5;}
+
+.toast{
+  position:fixed; bottom:86px; left:50%; transform:translateX(-50%) translateY(8px); width:min(360px,90vw);
+  background:var(--ink); color:#fff; padding:13px 16px; border-radius:14px; font-size:12.5px; font-weight:600;
+  display:flex; align-items:center; gap:8px; box-shadow:0 12px 24px rgba(0,0,0,0.25);
+  opacity:0; transition:all .25s ease; pointer-events:none; z-index:90;
+}
+@media (min-width:1100px){ .toast{bottom:28px;} }
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+.toast.success{background:var(--success);}
+.toast.danger{background:var(--danger);}
+
+.progress-track{height:6px; background:var(--border); border-radius:99px; margin:0 20px 4px; overflow:hidden;}
+.progress-fill{height:100%; background:var(--primary); border-radius:99px;}
+.chat-bubble{max-width:78%; padding:10px 13px; border-radius:16px; font-size:13px; line-height:1.4; margin-bottom:8px;}
+.chat-bubble.them{background:var(--surface); border:1px solid var(--border); border-bottom-left-radius:4px;}
+.chat-bubble.me{background:var(--primary); color:#fff; margin-left:auto; border-bottom-right-radius:4px;}
+.chat-time{font-size:10px; color:var(--muted-2); margin:2px 4px 10px;}
+
+.map-frame{
+  margin:4px 20px; height:190px; border-radius:20px; position:relative; overflow:hidden;
+  background:repeating-linear-gradient(0deg, #EFEFE9 0 1px, transparent 1px 26px), repeating-linear-gradient(90deg, #EFEFE9 0 1px, transparent 1px 26px), #F6F5F0;
+}
+.map-route{position:absolute; top:30%; left:12%; width:64%; height:34%; border:2.5px dashed var(--primary); border-radius:50% 50% 40% 60%; border-right:none; border-bottom:none; transform:rotate(12deg);}
+.map-pin{position:absolute; width:30px; height:30px; border-radius:50%; background:var(--primary); display:flex; align-items:center; justify-content:center; box-shadow:0 6px 14px rgba(244,123,32,0.4);}
+.map-pin.home{background:var(--ink);}
+.map-eta{position:absolute; top:12px; left:12px; background:#fff; padding:7px 12px; border-radius:12px; font-size:11px; font-weight:700; box-shadow:var(--shadow-card);}
+
+.wallet-hero{margin:6px 20px; border-radius:22px; padding:20px; background:linear-gradient(135deg,#1F2228,#33261C); color:#fff; position:relative; overflow:hidden;}
+.wallet-hero::after{content:"";position:absolute; right:-30px; top:-30px; width:140px; height:140px; border-radius:50%; background:rgba(244,123,32,0.25);}
+.wallet-hero .lab{font-size:11px; opacity:.7; letter-spacing:.04em;}
+.wallet-hero .amt{font-family:var(--font-d); font-size:30px; font-weight:800; margin:6px 0 14px;}
+
+.skeleton{background:linear-gradient(90deg,#F0EFEC 25%,#F7F6F3 37%,#F0EFEC 63%); background-size:400% 100%; animation:sk 1.4s ease infinite; border-radius:12px;}
+@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.link{color:var(--primary-deep); font-weight:700; font-size:12.5px; cursor:pointer; background:none; border:none;}
+.divider{height:1px; background:var(--border); margin:14px 20px;}
+.hstack{display:flex; align-items:center; gap:10px;}
+.spacer{flex:1;}
+.pill-outline{border:1px solid var(--border); border-radius:999px; padding:4px 10px; font-size:11px; font-weight:600; color:var(--muted);}
+.notif-dot{width:8px;height:8px;border-radius:50%; background:var(--primary); position:absolute; top:5px; right:5px; border:2px solid #fff;}
+.role-card{cursor:pointer; display:flex; align-items:center; gap:14px;}
+
+/* two-column layout on wide desktop for list-style screens */
+@media (min-width:1100px){
+  .screen-scroll[data-wide="true"]{max-width:900px;}
+}
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <div class="hamburger" id="hamburgerBtn" aria-label="Open menu">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22262B" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </div>
+  <div class="brand" onclick="goTo('role')">
+    <div class="brand-mark">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 2L4 5.5V11C4 16.5 7.5 20.7 12 22C16.5 20.7 20 16.5 20 11V5.5L12 2Z" fill="white" fill-opacity="0.95"/><path d="M9 12L11.2 14.2L15.5 9.8" stroke="#F47B20" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div><div class="brand-name">TrustFix</div><div class="brand-tag">Verified home services</div></div>
+  </div>
+  <div class="appbar-spacer"></div>
+  <div class="role-toggle" id="roleToggle">
+    <button data-role="homeowner" onclick="setRole('homeowner')"><span class="lbl-full">Homeowner</span><span class="lbl-short">Home</span></button>
+    <button data-role="pro" onclick="setRole('pro')"><span class="lbl-full">Professional</span><span class="lbl-short">Pro</span></button>
+  </div>
+</header>
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="content-area">
+    <div class="screen-scroll" id="screenBody"></div>
+  </main>
+</div>
+
+<nav class="bottom-tabbar" id="bottomTab"></nav>
+
+<div class="drawer-overlay" id="drawerOverlay"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div class="brand-mark" style="width:30px;height:30px;border-radius:9px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2L4 5.5V11C4 16.5 7.5 20.7 12 22C16.5 20.7 20 16.5 20 11V5.5L12 2Z" fill="white"/><path d="M9 12L11.2 14.2L15.5 9.8" stroke="#F47B20" stroke-width="2"/></svg></div>
+    <span style="font-family:var(--font-d); font-weight:700; font-size:14px;">Menu</span>
+  </div>
+  <div id="drawerContent"></div>
+</aside>
+
+<script>
+/* ======================= ICONS ======================= */
+const I = {
+  back:`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#22262B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>`,
+  search:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7A828B" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>`,
+  bell:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22262B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1112 0c0 4 1.5 5.5 1.5 6.5H4.5C4.5 13.5 6 12 6 8z"/><path d="M9.5 18a2.5 2.5 0 005 0"/></svg>`,
+  home:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v9a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1v-9"/></svg>`,
+  user:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>`,
+  gear:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 13a7.6 7.6 0 000-2l2-1.6-2-3.4-2.4.6a7.7 7.7 0 00-1.7-1L15 3h-4l-.3 2.6a7.7 7.7 0 00-1.7 1l-2.4-.6-2 3.4L6.6 11a7.6 7.6 0 000 2l-2 1.6 2 3.4 2.4-.6a7.7 7.7 0 001.7 1L11 21h4l.3-2.6a7.7 7.7 0 001.7-1l2.4.6 2-3.4-2-1.6z"/></svg>`,
+  clip:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3a1 1 0 011-1h4a1 1 0 011 1v1"/><path d="M9 11h6M9 15h4"/></svg>`,
+  wallet:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16" cy="14" r="1.4" fill="currentColor" stroke="none"/></svg>`,
+  shield:`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1AA971" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/></svg>`,
+  shieldBig:`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F47B20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/></svg>`,
+  pin:`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.5"/></svg>`,
+  pinMuted:`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7A828B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.5"/></svg>`,
+  chat:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#22262B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 10-3.6 6.7L21 21l-1.1-3.5A8 8 0 0021 12z"/></svg>`,
+  phone:`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#22262B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v3a2 2 0 01-2 2A16 16 0 014 6a2 2 0 012-2z"/></svg>`,
+  camera:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7A828B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.2"/></svg>`,
+  heart:`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#22262B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-9.5-9.4C1.2 7 3 4 6.5 4c2 0 3.5 1.3 4.5 2.7C12 5.3 13.5 4 15.5 4 19 4 20.8 7 19.5 10.6 19.5 15.4 12 20 12 20z"/></svg>`,
+  heartFill:`<svg width="17" height="17" viewBox="0 0 24 24" fill="#F47B20" stroke="#F47B20" stroke-width="1.8"><path d="M12 20s-7.5-4.6-9.5-9.4C1.2 7 3 4 6.5 4c2 0 3.5 1.3 4.5 2.7C12 5.3 13.5 4 15.5 4 19 4 20.8 7 19.5 10.6 19.5 15.4 12 20 12 20z"/></svg>`,
+  share:`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#22262B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.4"/><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="19" r="2.4"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>`,
+  chev:`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A5ABB2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>`,
+  plus:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+  id:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7A828B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.2"/><path d="M6 16.5c0-1.5 1.4-2.4 3-2.4s3 .9 3 2.4M15 9h4M15 12.5h4M15 16h3"/></svg>`,
+  bolt:`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F47B20" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>`,
+  check:`<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1AA971" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>`,
+  broom:`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F47B20" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-8 8-6-2 8-12z"/><path d="M6 18l-3 3"/></svg>`,
+  wrench:`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F47B20" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 10-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4z"/></svg>`,
+  hammer:`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F47B20" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l4 4M2 22l7.5-7.5M11 9l3-3 5 5-3 3-5-5z"/></svg>`,
+  paint:`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F47B20" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c1-4 3-6 6-9l6-6 3 3-6 6c-3 3-5 5-9 6z"/><path d="M15 6l3 3"/></svg>`,
+  car:`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F47B20" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15l1.5-5A2 2 0 016.4 8.5h11.2a2 2 0 011.9 1.5L21 15"/><rect x="2" y="15" width="20" height="4" rx="1.5"/><circle cx="7" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg>`,
+  snow:`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F47B20" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></svg>`,
+  more:`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F47B20" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>`,
+  x:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22262B" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
+};
+
+/* ======================= DATA ======================= */
+const PROS = {
+  p1:{name:'Anita Verma', service:'House Cleaning', rating:'4.9', jobs:'2,300+ jobs', price:'₹499–₹899', initials:'AV', years:'6', startPrice:'₹499',
+      about:'Deep-cleaning specialist for homes and apartments. Brings her own eco-friendly supplies and works in a fixed, predictable time window.',
+      reviews:[{name:'Rohit M.',rating:5,text:'Spotless every time. Books fast and always on time.'},{name:'Kavita S.',rating:5,text:'Best cleaning service I have used in Noida.'}]},
+  p2:{name:'Suresh Nair', service:'Electrician', rating:'4.8', jobs:'1,800+ jobs', price:'₹299–₹650', initials:'SN', years:'8', startPrice:'₹299',
+      about:'Licensed electrician specializing in home wiring, fan/light fittings, and emergency repairs. Punctual and explains pricing before starting any work.',
+      reviews:[{name:'Rohit M.',rating:5,text:'Fixed my wiring issue in 20 minutes, quoted the price upfront. No surprises at the end.'},{name:'Kavita S.',rating:4,text:'Arrived on time, very neat work. Would book again.'}]},
+  p3:{name:'Deepak Joshi', service:'AC Repair', rating:'4.7', jobs:'940 jobs', price:'₹399–₹1,200', initials:'DJ', years:'5', startPrice:'₹399',
+      about:'AC servicing, gas refill, and installation across split and window units. Carries diagnostic tools to catch issues on the first visit.',
+      reviews:[{name:'Neha G.',rating:5,text:'Diagnosed a gas leak that two other techs missed.'},{name:'Amit R.',rating:4,text:'Good service, slightly late but called ahead.'}]},
+  p4:{name:'Meena Iyer', service:'Painter', rating:'4.6', jobs:'610 jobs', price:'₹899–₹2,500', initials:'MI', years:'4', startPrice:'₹899',
+      about:'Interior and exterior painting with clean masking and same-day touch-ups. Offers free color consultation before quoting.',
+      reviews:[{name:'Sanjay P.',rating:5,text:'Very neat with masking, no drips anywhere.'},{name:'Ritu K.',rating:4,text:'Good finish, took a day longer than planned.'}]},
+};
+
+/* ======================= STATE + ROUTING ======================= */
+let role = 'homeowner';
+let favorited = {};
+let ratingValue = 4;
+const state = { selectedPro: 'p2', selectedCategory: '' };
+const ONBOARDING = new Set(['role','ho-login','pro-signup','pro-profile']);
+const CATEGORY_LIST = ['Electrician','Plumber','Carpenter','Painter','Mechanic','AC Repair','Cleaning'];
+
+/* payment state */
+let selectedPayment = 'upi';
+function selectPayment(method){ selectedPayment = method; renderScreen(); }
+
+/* pro services state */
+let proServices = [
+  {id:'svc1', name:'General electrical repair', price:'₹299 – ₹650', avail:'Available Mon–Fri, Sector 40–75'},
+  {id:'svc2', name:'Fan & light installation', price:'₹150 – ₹400', avail:'Available all week'},
+];
+let editingService = null;
+function startEditService(id){ editingService = id; renderScreen(); }
+function cancelEditService(){ editingService = null; renderScreen(); }
+function saveEditService(id){
+  const svc = proServices.find(s=>s.id===id);
+  const nameEl = document.getElementById('edit-name-'+id);
+  const priceEl = document.getElementById('edit-price-'+id);
+  const availEl = document.getElementById('edit-avail-'+id);
+  if(svc){
+    svc.name = (nameEl && nameEl.value.trim()) || svc.name;
+    svc.price = priceEl && priceEl.value.trim() ? formatPrice(priceEl.value) : svc.price;
+    svc.avail = (availEl && availEl.value.trim()) || svc.avail;
+  }
+  editingService = null;
+  renderScreen();
+  showToast('Service updated','success');
+}
+function formatPrice(raw){
+  const val = (raw || '').trim();
+  if (!val) return 'Flexible pricing';
+  if (/[₹a-zA-Z]/.test(val)) return val; // already has a currency symbol or words like "Flexible"
+  return '₹' + val;
+}
+function addNewService(){
+  const nameEl = document.getElementById('newServiceName');
+  const priceEl = document.getElementById('newServicePrice');
+  const availEl = document.getElementById('newServiceAvail');
+  const areaEl = document.getElementById('newServiceArea');
+  const name = nameEl ? nameEl.value.trim() : '';
+  if(!name){ showToast('Please enter a service name','danger'); return; }
+  const price = formatPrice(priceEl && priceEl.value);
+  const avail = (availEl && availEl.value.trim()) || 'Mon–Sat';
+  const area = (areaEl && areaEl.value.trim()) || '';
+  proServices.push({id:'svc'+Date.now(), name, price, avail: avail + (area ? ' · ' + area : '')});
+  renderScreen();
+  showToast('Service added','success');
+}
+
+/* category selection -> feeds search bar as a recommendation */
+function selectCategory(name){
+  state.selectedCategory = name;
+  if (currentScreen !== 'ho-category'){ goTo('ho-category', name); }
+  else { renderScreen(); }
+}
+
+/* selectable filter chips on Find a professional screen */
+state.filters = { rating45: true, availableToday: false, under500: false, verifiedOnly: false };
+function toggleFilter(key){ state.filters[key] = !state.filters[key]; renderScreen(); }
+function resetFilters(){ state.filters = { rating45:true, availableToday:false, under500:false, verifiedOnly:false }; state.selectedCategory=''; renderScreen(); showToast('Filters reset'); }
+function priceLowerBound(str){ const n = parseInt(String(str).replace(/[₹,]/g,'').split(/–|-/)[0], 10); return isNaN(n) ? 0 : n; }
+function filteredProIds(){
+  const sel = state.selectedCategory;
+  const f = state.filters;
+  return ['p2','p1','p3','p4'].filter(id=>{
+    const p = PROS[id];
+    if (sel && !p.service.toLowerCase().includes(sel.toLowerCase())) return false;
+    if (f.rating45 && parseFloat(p.rating) < 4.5) return false;
+    if (f.under500 && priceLowerBound(p.price) > 500) return false;
+    return true;
+  });
+}
+
+/* budget range chips on Request service screen */
+state.budgetRange = '₹400–700';
+function selectBudget(val){ state.budgetRange = val; renderScreen(); }
+
+/* period chips on Earnings & wallet screen */
+state.earningsPeriod = 'This week';
+function selectEarningsPeriod(val){ state.earningsPeriod = val; renderScreen(); }
+
+/* availability days on Build your profile screen */
+state.availDays = { Mon:true, Tue:true, Wed:true, Thu:false, Fri:true, Sat:false, Sun:false };
+const DAY_LIST = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function toggleDay(day){ state.availDays[day] = !state.availDays[day]; renderScreen(); }
+function toggleAllDays(){
+  const allOn = DAY_LIST.every(d => state.availDays[d]);
+  DAY_LIST.forEach(d => state.availDays[d] = !allOn);
+  renderScreen();
+}
+
+function parseHash(){
+  let h = location.hash.replace(/^#\/?/, '');
+  if(!h) return {screen:'role', param:null};
+  const parts = h.split('/');
+  return {screen: parts[0] || 'role', param: parts[1] || null};
+}
+
+function goTo(id, param){
+  const newHash = '#/' + id + (param ? '/' + param : '');
+  if (location.hash === newHash) { applyRoute(); return; }
+  location.hash = newHash;
+}
+
+function setRole(r){ goTo(r === 'homeowner' ? 'ho-dashboard' : 'pro-dashboard'); }
+
+function applyRoute(){
+  const {screen, param} = parseHash();
+  currentScreen = tpl[screen] ? screen : 'role';
+  if (param && PROS[param]) state.selectedPro = param;
+  else if (param && CATEGORY_LIST.includes(param)) state.selectedCategory = param;
+  if (currentScreen.startsWith('ho-')) role = 'homeowner';
+  else if (currentScreen.startsWith('pro-')) role = 'pro';
+  renderAll();
+}
+
+window.addEventListener('hashchange', applyRoute);
+
+/* ======================= NAV DATA ======================= */
+const homeownerScreens = [
+  {group:'Menu', items:[
+    {id:'ho-dashboard', ic:I.home, label:'Home dashboard'},
+    {id:'ho-category', ic:I.search, label:'Categories & nearby'},
+    {id:'ho-pro-profile', ic:I.user, label:'Professional profile'},
+    {id:'ho-request', ic:I.clip, label:'Request service'},
+    {id:'ho-tracking', ic:I.pinMuted, label:'Live tracking & chat'},
+  ]},
+  {group:'Bookings', items:[
+    {id:'ho-payment', ic:I.wallet, label:'Payment & receipt'},
+    {id:'ho-rate', ic:I.heart, label:'Rate & review'},
+    {id:'ho-history', ic:I.clip, label:'Booking history'},
+  ]},
+  {group:'Account', items:[
+    {id:'ho-favorites', ic:I.heart, label:'Favorites & referral'},
+    {id:'ho-settings', ic:I.gear, label:'Settings'},
+  ]},
+];
+const proScreens = [
+  {group:'Menu', items:[
+    {id:'pro-dashboard', ic:I.home, label:'Home dashboard'},
+    {id:'pro-request', ic:I.bell, label:'Incoming request'},
+    {id:'pro-navigate', ic:I.pinMuted, label:'Navigate to customer'},
+  ]},
+  {group:'Earnings & reviews', items:[
+    {id:'pro-earnings', ic:I.wallet, label:'Earnings & wallet'},
+    {id:'pro-reviews', ic:I.user, label:'Reviews received'},
+  ]},
+  {group:'Account', items:[
+    {id:'pro-signup', ic:I.id, label:'Sign up & verify ID'},
+    {id:'pro-services', ic:I.gear, label:'Edit services'},
+    {id:'pro-profile', ic:I.user, label:'Profile creation'},
+  ]},
+];
+function primaryTabs(){
+  return role === 'homeowner'
+    ? [{id:'ho-dashboard', ic:I.home, label:'Home'},{id:'ho-history', ic:I.clip, label:'Bookings'},{id:'ho-favorites', ic:I.heart, label:'Favorites'},{id:'ho-settings', ic:I.gear, label:'Settings'}]
+    : [{id:'pro-dashboard', ic:I.home, label:'Home'},{id:'pro-earnings', ic:I.wallet, label:'Wallet'},{id:'pro-reviews', ic:I.user, label:'Profile'},{id:'pro-services', ic:I.gear, label:'Settings'}];
+}
+function activeTabFor(screen){
+  const hoGroup = {'ho-dashboard':1,'ho-category':1,'ho-pro-profile':1,'ho-request':1,'ho-request-confirm':1,'ho-tracking':1,'ho-payment':1,'ho-payment-confirm':1,'ho-rate':1};
+  const proGroup = {'pro-dashboard':1,'pro-request':1,'pro-navigate':1};
+  if (hoGroup[screen]) return 'ho-dashboard';
+  if (proGroup[screen]) return 'pro-dashboard';
+  return screen;
+}
+
+function navListHTML(){
+  const groups = role === 'homeowner' ? homeownerScreens : proScreens;
+  let html = '';
+  groups.forEach(g=>{
+    html += `<div class="nav-section-label">${g.group}</div>`;
+    g.items.forEach(s=>{
+      html += `<button class="nav-link ${s.id===currentScreen?'active':''}" onclick="goTo('${s.id}')"><span class="ic">${s.ic}</span>${s.label}</button>`;
+    });
+  });
+  return html;
+}
+
+function renderSidebarAndDrawer(){
+  const html = navListHTML();
+  document.getElementById('sidebar').innerHTML = html;
+  document.getElementById('drawerContent').innerHTML = html;
+}
+
+function renderBottomTab(){
+  const items = primaryTabs();
+  const active = activeTabFor(currentScreen);
+  document.getElementById('bottomTab').innerHTML = items.map(it =>
+    `<button class="tab ${it.id===active?'active':''}" onclick="goTo('${it.id}')">${it.ic}<span>${it.label}</span></button>`
+  ).join('');
+}
+
+function renderRoleToggle(){
+  document.querySelectorAll('#roleToggle button').forEach(b => b.classList.toggle('active', b.dataset.role === role));
+}
+
+/* drawer open/close */
+function openDrawer(){ document.getElementById('drawer').classList.add('open'); document.getElementById('drawerOverlay').classList.add('open'); }
+function closeDrawer(){ document.getElementById('drawer').classList.remove('open'); document.getElementById('drawerOverlay').classList.remove('open'); }
+document.getElementById('hamburgerBtn').addEventListener('click', openDrawer);
+document.getElementById('drawerOverlay').addEventListener('click', closeDrawer);
+
+function showToast(msg, type){
+  const t = document.createElement('div');
+  t.className = 'toast ' + (type || '');
+  t.innerHTML = msg;
+  document.body.appendChild(t);
+  requestAnimationFrame(()=> t.classList.add('show'));
+  setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=> t.remove(), 300); }, 2200);
+}
+function toggleFav(id, el){
+  favorited[id] = !favorited[id];
+  el.innerHTML = favorited[id] ? I.heartFill : I.heart;
+  showToast(favorited[id] ? 'Added to favorites' : 'Removed from favorites', favorited[id] ? 'success' : '');
+}
+function setRating(n){ ratingValue = n; renderScreen(); }
+
+/* ======================= SCREEN TEMPLATES ======================= */
+let currentScreen = 'role';
+
+const tpl = {
+
+'role': ()=>`
+  <div style="padding:56px 30px 0; text-align:center;">
+    <div class="brand-mark" style="margin:0 auto 22px; width:52px;height:52px;border-radius:16px;">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 2L4 5.5V11C4 16.5 7.5 20.7 12 22C16.5 20.7 20 16.5 20 11V5.5L12 2Z" fill="white" fill-opacity="0.95"/><path d="M9 12L11.2 14.2L15.5 9.8" stroke="#F47B20" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <h1 style="font-family:var(--font-d); font-size:24px; font-weight:800; margin:0 0 6px; letter-spacing:-0.02em;">Welcome to TrustFix</h1>
+    <p style="color:var(--muted); font-size:13.5px; line-height:1.5; margin:0 0 34px;">Verified pros. Transparent pricing.<br/>No surprises. Choose how you'll use the app.</p>
+  </div>
+  <div style="padding:0 24px; display:flex; flex-direction:column; gap:14px; max-width:420px; margin:0 auto;">
+    <div class="card role-card" onclick="goTo('ho-login')">
+      <div class="cat-ic" style="width:48px;height:48px;">${I.home}</div>
+      <div style="flex:1;"><div style="font-family:var(--font-d); font-weight:700; font-size:14.5px;">I'm a Homeowner</div><div style="font-size:12px;color:var(--muted);">Book trusted help for my home</div></div>
+      ${I.chev}
+    </div>
+    <div class="card role-card" onclick="goTo('pro-signup')">
+      <div class="cat-ic" style="width:48px;height:48px;">${I.wrench}</div>
+      <div style="flex:1;"><div style="font-family:var(--font-d); font-weight:700; font-size:14.5px;">I'm a Service Professional</div><div style="font-size:12px;color:var(--muted);">Get jobs and grow my business</div></div>
+      ${I.chev}
+    </div>
+  </div>
+  <p style="text-align:center; font-size:11px; color:var(--muted-2); margin-top:26px;">You can switch roles anytime from the top of the screen</p>
+`,
+
+'ho-login': ()=>`
+  <div class="topbar"><div class="iconbtn" onclick="goTo('role')">${I.back}</div><div><h2>Get started</h2></div></div>
+  <div style="padding:8px 24px 0; max-width:420px; margin:0 auto;">
+    <div style="display:flex; gap:8px; background:var(--surface); padding:4px; border-radius:14px; margin-bottom:22px;">
+      <button style="flex:1;padding:10px;border:none;border-radius:11px;background:#fff;font-weight:700;font-size:12.5px;box-shadow:var(--shadow-card);">Sign up</button>
+      <button style="flex:1;padding:10px;border:none;border-radius:11px;background:transparent;font-weight:600;font-size:12.5px;color:var(--muted);">Log in</button>
+    </div>
+  </div>
+  <div class="field"><label>Full name</label><input placeholder="e.g. Priya Sharma"/></div>
+  <div class="field"><label>Phone number</label><input placeholder="+91 98xxxxxx00"/></div>
+  <div class="field"><label>Email <span style="color:var(--muted-2); font-weight:400;">(optional)</span></label><input placeholder="you@email.com"/></div>
+  <div style="padding:16px 24px 0;">
+    <button class="btn btn-primary" onclick="goTo('ho-dashboard'); showToast('Welcome to TrustFix 👋','success')">Continue</button>
+    <p style="font-size:11px; color:var(--muted-2); text-align:center; margin-top:14px; line-height:1.5;">By continuing you agree to TrustFix's Terms &amp; Privacy Policy</p>
+  </div>
+`,
+
+'ho-dashboard': ()=>`
+  <div class="topbar">
+    <div><div class="sub" style="color:var(--muted);">Good afternoon 👋</div><h2>Priya Sharma</h2></div>
+    <div class="spacer"></div>
+    <div class="iconbtn" style="position:relative;" onclick="goTo('ho-history')">${I.bell}<span class="notif-dot"></span></div>
+    <div class="avatar" style="width:36px;height:36px;font-size:12px; cursor:pointer;" onclick="goTo('ho-settings')">PS</div>
+  </div>
+  <div class="search-pill" onclick="goTo('ho-category')" style="cursor:pointer;">${I.search}<input placeholder="What do you need help with?" readonly/></div>
+
+  <div class="card" style="margin:14px 20px; background:linear-gradient(135deg,#22262B,#3A2B1E); color:#fff; border:none; display:flex; align-items:center; gap:14px;">
+    <div style="flex:1;">
+      <div style="font-family:var(--font-d); font-weight:700; font-size:14px; margin-bottom:4px;">Every pro is background-verified</div>
+      <div style="font-size:11.5px; opacity:.75; line-height:1.4;">Govt ID checked · Ratings locked to real jobs</div>
+    </div>
+    <div style="width:46px;height:46px;border-radius:14px;background:rgba(244,123,32,0.25); display:flex;align-items:center;justify-content:center; flex-shrink:0;">${I.shieldBig}</div>
+  </div>
+
+  <div class="row-between px" style="margin-top:8px;">
+    <div class="section-title tight" style="margin:0;">Categories</div>
+    <button class="link" onclick="goTo('ho-category')">See all</button>
+  </div>
+  <div class="cat-grid">
+    <div class="cat-item" onclick="selectCategory('Electrician')"><div class="cat-ic">${I.bolt}</div><span>Electrician</span></div>
+    <div class="cat-item" onclick="selectCategory('Plumber')"><div class="cat-ic">${I.wrench}</div><span>Plumber</span></div>
+    <div class="cat-item" onclick="selectCategory('Carpenter')"><div class="cat-ic">${I.hammer}</div><span>Carpenter</span></div>
+    <div class="cat-item" onclick="selectCategory('Painter')"><div class="cat-ic">${I.paint}</div><span>Painter</span></div>
+    <div class="cat-item" onclick="selectCategory('Mechanic')"><div class="cat-ic">${I.car}</div><span>Mechanic</span></div>
+    <div class="cat-item" onclick="selectCategory('AC Repair')"><div class="cat-ic">${I.snow}</div><span>AC Repair</span></div>
+    <div class="cat-item" onclick="selectCategory('Cleaning')"><div class="cat-ic">${I.broom}</div><span>Cleaning</span></div>
+    <div class="cat-item" onclick="goTo('ho-category')"><div class="cat-ic">${I.more}</div><span>More</span></div>
+  </div>
+
+  <div class="row-between px" style="margin-top:16px;"><div class="section-title tight" style="margin:0;">Active booking</div></div>
+  <div class="card" style="margin:8px 20px; display:flex; align-items:center; gap:12px; cursor:pointer;" onclick="goTo('ho-tracking')">
+    <div class="avatar">RK</div>
+    <div style="flex:1;">
+      <div class="pro-name">Ravi Kumar <span class="badge-verified">${I.shield}Verified</span></div>
+      <div class="pro-meta">Plumber · Arriving in 12 min</div>
+    </div>
+    <div class="pill-outline" style="color:var(--primary-deep); border-color:var(--primary-tint); background:var(--primary-tint);">Live</div>
+  </div>
+
+  <div class="row-between px" style="margin-top:16px;">
+    <div class="section-title tight" style="margin:0;">Top rated near you</div>
+    <button class="link" onclick="goTo('ho-category')">See all</button>
+  </div>
+  ${proCardHTML('p2')}
+  ${proCardHTML('p1')}
+`,
+
+'ho-category': ()=>{
+  const cats = ['Electrician','Plumber','Carpenter','Painter','AC Repair','Cleaning'];
+  const sel = state.selectedCategory;
+  const f = state.filters;
+  const ids = filteredProIds();
+  return `
+  <div class="topbar"><div class="iconbtn" onclick="goTo('ho-dashboard')">${I.back}</div><div><h2>Find a professional</h2></div></div>
+  <div class="search-pill">${I.search}<input placeholder="Search category or issue" value="${sel || ''}" oninput="state.selectedCategory=this.value; document.getElementById('catRecoRow').style.display = this.value ? 'flex' : 'none';"/></div>
+  ${sel ? `<div class="chiprow" id="catRecoRow" style="padding-top:0;"><div class="chip active" style="background:var(--primary-tint); color:var(--primary-deep); border-color:var(--primary-tint);">${I.search} Recommended: ${sel}</div></div>` : `<div class="chiprow" id="catRecoRow" style="display:none;"></div>`}
+  <div class="chiprow">
+    <div class="chip ${!sel ? 'active':''}" onclick="selectCategory('')">All</div>
+    ${cats.map(c=>`<div class="chip ${sel===c?'active':''}" onclick="selectCategory('${c}')">${c}</div>`).join('')}
+  </div>
+  <div class="row-between px" style="margin-top:10px;">
+    <div class="hstack" style="font-size:12px; color:var(--muted); font-weight:600;">${I.pinMuted} Sector 62, Noida · 4.2 km radius</div>
+    <span class="link" onclick="resetFilters()">Reset filters</span>
+  </div>
+  <div class="chiprow" style="margin-top:6px;">
+    <div class="chip ${f.rating45?'active':''}" onclick="toggleFilter('rating45')">⭐ 4.5+</div>
+    <div class="chip ${f.availableToday?'active':''}" onclick="toggleFilter('availableToday')">Available today</div>
+    <div class="chip ${f.under500?'active':''}" onclick="toggleFilter('under500')">Under ₹500</div>
+    <div class="chip ${f.verifiedOnly?'active':''}" onclick="toggleFilter('verifiedOnly')">Verified only</div>
+  </div>
+  <div class="section-title">${ids.length} professional${ids.length===1?'':'s'} nearby</div>
+  ${ids.length ? ids.map(id=>proCardHTML(id)).join('') : `
+    <div class="empty-state">
+      <div class="empty-ic">${I.search}</div>
+      <h3>No matches for these filters</h3>
+      <p>Try removing a filter or choosing a different category.</p>
+      <button class="btn btn-secondary btn-sm" style="width:auto; margin-top:10px;" onclick="resetFilters()">Clear filters</button>
+    </div>
+  `}
+`;},
+
+'ho-pro-profile': ()=>{
+  const p = PROS[state.selectedPro];
+  return `
+  <div class="topbar">
+    <div class="iconbtn" onclick="goTo('ho-category')">${I.back}</div>
+    <div class="spacer"></div>
+    <div class="iconbtn" onclick="toggleFav('${state.selectedPro}', this.querySelector('span'))"><span>${favorited[state.selectedPro] ? I.heartFill : I.heart}</span></div>
+    <div class="iconbtn" onclick="showToast('Profile link copied — share it with anyone')">${I.share}</div>
+  </div>
+  <div style="padding:6px 20px;">
+    <div class="hstack">
+      <div class="avatar" style="width:72px;height:72px; border-radius:20px; font-size:22px;">${p.initials}</div>
+      <div style="flex:1;">
+        <div class="pro-name" style="font-size:17px;">${p.name}</div>
+        <div class="badge-verified" style="margin:5px 0;">${I.shield}Govt ID Verified</div>
+        <div class="pro-meta">${p.service} · ${p.years} yrs experience</div>
+      </div>
+    </div>
+    <div class="hstack" style="margin-top:16px; gap:18px;">
+      <div><div style="font-family:var(--font-d); font-weight:800; font-size:16px;">${p.rating} ★</div><div style="font-size:11px;color:var(--muted);">${p.jobs}</div></div>
+      <div style="width:1px;height:30px;background:var(--border);"></div>
+      <div><div style="font-family:var(--font-d); font-weight:800; font-size:16px;">${p.startPrice}+</div><div style="font-size:11px;color:var(--muted);">Starting price</div></div>
+    </div>
+  </div>
+  <div class="section-title">About</div>
+  <p class="px" style="font-size:13px; color:var(--ink); line-height:1.55; margin-top:0;">${p.about}</p>
+  <div class="section-title">Portfolio</div>
+  <div class="chiprow" style="gap:10px;">
+    <div class="skeleton" style="width:110px;height:88px; flex-shrink:0;"></div>
+    <div class="skeleton" style="width:110px;height:88px; flex-shrink:0;"></div>
+    <div class="skeleton" style="width:110px;height:88px; flex-shrink:0;"></div>
+  </div>
+  <div class="section-title">Availability this week</div>
+  <div class="chiprow"><div class="chip active">Today, 3PM</div><div class="chip">Tomorrow, 10AM</div><div class="chip">Wed, 1PM</div><div class="chip">Thu, 5PM</div></div>
+  <div class="row-between px" style="margin-top:16px;"><div class="section-title tight" style="margin:0;">Reviews (${p.jobs})</div></div>
+  ${p.reviews.map(r=>`<div class="card" style="margin:8px 20px;">
+    <div class="hstack"><div class="avatar" style="width:30px;height:30px;font-size:10px;">${r.name.split(' ').map(w=>w[0]).join('')}</div><div style="font-weight:700; font-size:12.5px;">${r.name}</div><div class="stars" style="margin-left:auto;">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div></div>
+    <p style="font-size:12.5px; color:var(--muted); margin:8px 0 0; line-height:1.5;">${r.text}</p>
+  </div>`).join('')}
+  <div class="bottom-cta"><div class="btn-row"><button class="btn btn-secondary" style="flex:0 0 52px;" onclick="goTo('ho-tracking')">${I.chat}</button><button class="btn btn-primary" onclick="goTo('ho-request', '${state.selectedPro}')">Request this pro</button></div></div>
+`;},
+
+'ho-request': ()=>{
+  const p = PROS[state.selectedPro];
+  return `
+  <div class="topbar"><div class="iconbtn" onclick="goTo('ho-pro-profile','${state.selectedPro}')">${I.back}</div><div><h2>Request service</h2><div class="sub">${p.name} · ${p.service}</div></div></div>
+  <div class="progress-track"><div class="progress-fill" style="width:66%;"></div></div>
+  <div class="field"><label>Describe the issue (within 50 words)</label><textarea placeholder="e.g. Living room fan not switching on...">Living room fan makes a buzzing noise and sometimes won't switch on.</textarea></div>
+  <div class="field">
+    <label>Add photos</label>
+    <div class="hstack" style="gap:10px;">
+      <div style="width:64px;height:64px;border-radius:14px;background:var(--surface); border:1.5px dashed var(--border); display:flex;align-items:center;justify-content:center; cursor:pointer;" onclick="showToast('Camera roll opened (demo)')">${I.camera}</div>
+      <div class="skeleton" style="width:64px;height:64px;"></div>
+      <div class="skeleton" style="width:64px;height:64px;"></div>
+    </div>
+  </div>
+  <div class="field-row">
+    <div class="field"><label>Preferred date</label><input value="Today, 24 Jul" readonly/></div>
+    <div class="field"><label>Preferred time</label><input value="3:00 PM" readonly/></div>
+  </div>
+  <div class="field"><label>Service location</label><input value="B-42, Sector 62, Noida"/></div>
+  <div class="field">
+    <label>Budget range</label>
+    <div class="chiprow" style="padding:0;">
+      <div class="chip ${state.budgetRange==='₹200–400'?'active':''}" onclick="selectBudget('₹200–400')">₹200–400</div>
+      <div class="chip ${state.budgetRange==='₹400–700'?'active':''}" onclick="selectBudget('₹400–700')">₹400–700</div>
+      <div class="chip ${state.budgetRange==='₹700–1200'?'active':''}" onclick="selectBudget('₹700–1200')">₹700–1200</div>
+      <div class="chip ${state.budgetRange==='Flexible'?'active':''}" onclick="selectBudget('Flexible')">Flexible</div>
+    </div>
+  </div>
+  <div class="card" style="margin:16px 20px; background:var(--primary-tint); border:none;">
+    <div class="row-between"><span style="font-size:12.5px; font-weight:600;">Estimated visiting charge</span><span style="font-family:var(--font-d); font-weight:800;">₹99</span></div>
+    <div style="font-size:11px; color:var(--muted); margin-top:4px;">Adjusted against final bill · Refunded if pro cancels</div>
+  </div>
+  <div style="padding:0 20px 24px;"><button class="btn btn-primary" onclick="goTo('ho-request-confirm')">Confirm request</button></div>
+`;},
+
+'ho-request-confirm': ()=>{
+  const p = PROS[state.selectedPro];
+  return `
+  <div class="topbar"><div class="iconbtn" onclick="goTo('ho-request')">${I.back}</div><div><h2>Confirm your booking</h2></div></div>
+  <div class="empty-state" style="padding:20px 32px 6px;">
+    <div class="empty-ic">${I.clip}</div>
+    <h3>Please review before booking</h3>
+    <p>Double-check the details below — confirming will send a request to ${p.name}.</p>
+  </div>
+  <div class="card" style="margin:8px 20px;">
+    <div class="row-between" style="font-size:12.5px; margin-bottom:8px;"><span style="color:var(--muted);">Professional</span><span style="font-weight:700;">${p.name}</span></div>
+    <div class="row-between" style="font-size:12.5px; margin-bottom:8px;"><span style="color:var(--muted);">Service</span><span style="font-weight:700;">${p.service}</span></div>
+    <div class="row-between" style="font-size:12.5px; margin-bottom:8px;"><span style="color:var(--muted);">Date &amp; time</span><span style="font-weight:700;">Today, 3:00 PM</span></div>
+    <div class="row-between" style="font-size:12.5px; margin-bottom:8px;"><span style="color:var(--muted);">Location</span><span style="font-weight:700;">B-42, Sector 62, Noida</span></div>
+    <div class="row-between" style="font-size:12.5px;"><span style="color:var(--muted);">Budget</span><span style="font-weight:700; color:var(--primary-deep);">${state.budgetRange}</span></div>
+  </div>
+  <div class="bottom-cta"><div class="btn-row">
+    <button class="btn btn-secondary" onclick="goTo('ho-request')">Edit details</button>
+    <button class="btn btn-primary" onclick="goTo('ho-tracking'); showToast('Request sent to ${p.name}','success')">Yes, book now</button>
+  </div></div>
+`;},
+
+'ho-tracking': ()=>`
+  <div class="topbar"><div class="iconbtn" onclick="goTo('ho-dashboard')">${I.back}</div><div><h2>Track your pro</h2><div class="sub">Booking #TF-8842</div></div></div>
+  <div class="map-frame">
+    <div class="map-route"></div>
+    <div class="map-pin" style="left:16%; top:58%;">${I.pin}</div>
+    <div class="map-pin home" style="left:74%; top:32%;">${I.pin}</div>
+    <div class="map-eta">🚗 Arriving in 12 min</div>
+  </div>
+  <div class="card" style="margin:12px 20px; display:flex; align-items:center; gap:12px;">
+    <div class="avatar">SN</div>
+    <div style="flex:1;"><div class="pro-name">Suresh Nair <span class="badge-verified">${I.shield}Verified</span></div><div class="pro-meta">On the way · Electrician</div></div>
+    <div class="iconbtn" onclick="showToast('Calling Suresh Nair…')">${I.phone}</div>
+  </div>
+  <div class="section-title">Booking details</div>
+  <div class="card" style="margin:8px 20px;">
+    <div class="row-between" style="font-size:12.5px; margin-bottom:8px;"><span style="color:var(--muted);">Service</span><span style="font-weight:700;">Electrical repair</span></div>
+    <div class="row-between" style="font-size:12.5px; margin-bottom:14px;"><span style="color:var(--muted);">Date &amp; time</span><span style="font-weight:700;">Today, 3:00 PM</span></div>
+    <div class="divider" style="margin:0 0 14px;"></div>
+    <div style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:10px;">Price breakdown (estimated by pro)</div>
+    <div class="row-between" style="font-size:12.5px; margin-bottom:9px;"><span>Visiting charge</span><span style="font-weight:600;">₹99</span></div>
+    <div class="row-between" style="font-size:12.5px; margin-bottom:9px;"><span>Labor / service charge</span><span style="font-weight:600;">₹150–₹400</span></div>
+    <div class="row-between" style="font-size:12.5px;"><span>Parts &amp; materials (if needed)</span><span style="font-weight:600;">₹50–₹150</span></div>
+    <div class="divider" style="margin:14px 0;"></div>
+    <div class="row-between" style="font-family:var(--font-d); font-weight:800; font-size:14.5px; margin-bottom:12px;"><span>Estimated total</span><span style="color:var(--primary-deep);">₹299–₹650</span></div>
+    <div style="font-size:11px; color:var(--muted); line-height:1.5; margin-bottom:14px;">This is the pro's estimate before starting work. The final bill may differ slightly based on parts actually used — you'll review and approve it before paying.</div>
+    <div class="btn-row"><button class="btn btn-secondary btn-sm" style="flex:1;" onclick="showToast('Reschedule request sent')">Reschedule</button><button class="btn btn-danger-outline btn-sm" style="flex:1;" onclick="showToast('Booking cancelled','danger')">Cancel</button></div>
+  </div>
+  <div class="section-title">Chat</div>
+  <div class="card" style="margin:8px 20px; padding:14px 14px 12px;">
+    <div style="padding-bottom:4px;">
+      <div class="chat-bubble them">Hi Priya, I'm on my way. Should reach by 3:15 PM.</div>
+      <div class="chat-time">2:52 PM</div>
+      <div class="chat-bubble me">Great, the buzzer for B-42 is broken — call me when you're outside.</div>
+      <div class="chat-time" style="text-align:right;">2:53 PM</div>
+      <div class="chat-bubble them">Sure, will do 👍</div>
+      <div class="chat-time">2:53 PM</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <input placeholder="Type a message…" style="flex:1; border:1.5px solid var(--border); border-radius:14px; padding:13px 14px; font-size:13.5px; outline:none; color:var(--ink); background:#fff; font-family:var(--font-b);"/>
+      <button class="btn btn-primary btn-sm" onclick="showToast('Message sent')">Send</button>
+    </div>
+  </div>
+  <div class="bottom-cta"><button class="btn btn-primary" onclick="goTo('ho-payment')">Mark as arrived → Proceed</button></div>
+`,
+
+'ho-payment': ()=>`
+  <div class="topbar"><div class="iconbtn" onclick="goTo('ho-tracking')">${I.back}</div><div><h2>Payment</h2></div></div>
+  <div class="empty-state" style="padding:24px 32px 6px;">
+    <div class="empty-ic" style="background:var(--success-tint);">${I.check}</div>
+    <h3>Suresh has arrived</h3>
+    <p>Review the final bill before paying.</p>
+  </div>
+  <div class="card" style="margin:8px 20px;">
+    <div class="row-between" style="font-size:13px; margin-bottom:10px;"><span>Visiting charge</span><span>₹99</span></div>
+    <div class="row-between" style="font-size:13px; margin-bottom:10px;"><span>Wiring repair</span><span>₹350</span></div>
+    <div class="row-between" style="font-size:13px; margin-bottom:10px;"><span>Parts (switch unit)</span><span>₹120</span></div>
+    <div class="divider" style="margin:10px 0;"></div>
+    <div class="row-between" style="font-family:var(--font-d); font-weight:800; font-size:15px;"><span>Total</span><span>₹569</span></div>
+  </div>
+  <div class="section-title">Choose payment method</div>
+  <div class="px" style="display:flex; flex-direction:column; gap:10px;">
+    <div class="chip ${selectedPayment==='upi'?'active':''}" style="width:100%; justify-content:flex-start; padding:14px;" onclick="selectPayment('upi')">💳 UPI — Google Pay</div>
+    <div class="chip ${selectedPayment==='card'?'active':''}" style="width:100%; justify-content:flex-start; padding:14px;" onclick="selectPayment('card')">🏦 Credit / Debit card</div>
+    <div class="chip ${selectedPayment==='cash'?'active':''}" style="width:100%; justify-content:flex-start; padding:14px;" onclick="selectPayment('cash')">💰 Cash on completion</div>
+  </div>
+  <div style="padding:20px 20px 24px;"><button class="btn btn-primary" onclick="goTo('ho-payment-confirm')">Continue to pay ₹569</button></div>
+`,
+
+'ho-payment-confirm': ()=>{
+  const methodLabel = selectedPayment==='upi' ? 'UPI — Google Pay' : selectedPayment==='card' ? 'Credit / Debit card' : 'Cash on completion';
+  const fields = selectedPayment==='upi'
+    ? `<div class="field"><label>UPI ID</label><input placeholder="yourname@okhdfcbank"/></div>`
+    : selectedPayment==='card'
+    ? `<div class="field"><label>Card number</label><input placeholder="1234 5678 9012 3456"/></div>
+       <div class="field-row"><div class="field"><label>Expiry</label><input placeholder="MM/YY"/></div><div class="field"><label>CVV</label><input placeholder="123"/></div></div>`
+    : `<div class="field"><label>Note for professional</label><input placeholder="Please carry exact change if possible"/></div>`;
+  return `
+  <div class="topbar"><div class="iconbtn" onclick="goTo('ho-payment')">${I.back}</div><div><h2>Confirm payment</h2><div class="sub">Paying via ${methodLabel}</div></div></div>
+  <div class="card" style="margin:12px 20px;">
+    <div class="row-between" style="font-size:13px; margin-bottom:10px;"><span>Payment method</span><span style="font-weight:700;">${methodLabel}</span></div>
+    <div class="row-between" style="font-family:var(--font-d); font-weight:800; font-size:15px;"><span>Amount to pay</span><span>₹569</span></div>
+  </div>
+  <div class="section-title">Payment details</div>
+  ${fields}
+  <div class="card" style="margin:16px 20px; background:var(--primary-tint); border:none;">
+    <div style="font-size:12px; color:var(--primary-deep); font-weight:600; line-height:1.5;">By confirming, you authorize a charge of ₹569 via ${methodLabel}. This action cannot be undone.</div>
+  </div>
+  <div style="padding:0 20px 24px;"><button class="btn btn-primary" onclick="goTo('ho-rate'); showToast('Payment successful — receipt sent','success')">Confirm &amp; pay ₹569</button></div>
+`;},
+
+'ho-rate': ()=>`
+  <div class="topbar"><div class="iconbtn" onclick="goTo('ho-dashboard')">${I.back}</div><div><h2>Rate your experience</h2></div></div>
+  <div style="text-align:center; padding:20px 30px 6px;">
+    <div class="avatar" style="width:64px;height:64px; font-size:20px; margin:0 auto 12px;">SN</div>
+    <div style="font-family:var(--font-d); font-weight:700; font-size:15px;">Suresh Nair</div>
+    <div style="font-size:12px; color:var(--muted); margin-top:2px;">Electrician · Job completed in 42 min</div>
+    <div style="display:flex; justify-content:center; gap:6px; margin:18px 0 6px;">
+      ${[1,2,3,4,5].map(n=>`<button style="border:none;background:none;padding:0;" onclick="setRating(${n})"><span style="font-size:30px; cursor:pointer; color:${n<=ratingValue?'var(--gold)':'#E4E1DC'};">★</span></button>`).join('')}
+    </div>
+    <div style="font-size:12px; color:var(--muted);">${['Poor','Fair','Good','Very good','Excellent'][ratingValue-1]}</div>
+  </div>
+  <div class="chiprow" style="margin-top:10px;"><div class="chip active">On time</div><div class="chip active">Fair pricing</div><div class="chip">Neat work</div><div class="chip">Polite</div></div>
+  <div class="field"><label>Write a review (optional)</label><textarea placeholder="Share details about your experience...">Explained the issue clearly and fixed it fast. Fair pricing throughout.</textarea></div>
+  <div class="field" style="display:flex; align-items:center; gap:10px; background:var(--surface); border-radius:14px; padding:12px 14px; margin:10px 20px;">
+    ${I.heart}<span style="font-size:12.5px; font-weight:600; flex:1;">Save Suresh as a favorite pro</span>
+    <input type="checkbox" checked style="width:18px;height:18px;"/>
+  </div>
+  <div style="padding:14px 20px 24px;"><button class="btn btn-primary" onclick="goTo('ho-dashboard'); showToast('Thanks for your review! 🎉','success')">Submit review</button></div>
+`,
+
+'ho-history': ()=>`
+  <div class="topbar"><div class="iconbtn" onclick="goTo('ho-dashboard')">${I.back}</div><div><h2>Bookings</h2></div></div>
+  <div class="chiprow"><div class="chip active">All</div><div class="chip">Upcoming</div><div class="chip">Completed</div><div class="chip">Cancelled</div></div>
+  <div class="section-title">Notifications</div>
+  <div class="card" style="margin:8px 20px; display:flex; gap:12px;">
+    <div class="cat-ic" style="width:40px;height:40px; flex-shrink:0;">${I.bell}</div>
+    <div><div style="font-size:12.5px; font-weight:700;">Suresh Nair has arrived at your location!</div><div style="font-size:11px;color:var(--muted); margin-top:2px;">2 min ago</div></div>
+  </div>
+  <div class="card" style="margin:8px 20px; display:flex; gap:12px;">
+    <div class="cat-ic" style="width:40px;height:40px; flex-shrink:0; background:var(--success-tint);">⭐</div>
+    <div><div style="font-size:12.5px; font-weight:700;">Anita Verma replied to your review</div><div style="font-size:11px;color:var(--muted); margin-top:2px;">Yesterday</div></div>
+  </div>
+  <div class="section-title">Upcoming</div>
+  <div class="card" style="margin:8px 20px; cursor:pointer;" onclick="goTo('ho-tracking')">
+    <div class="hstack"><div class="avatar" style="width:40px;height:40px; font-size:12px;">SN</div><div style="flex:1;"><div style="font-weight:700; font-size:13px;">Electrician · Suresh Nair</div><div style="font-size:11.5px;color:var(--muted);">Today, 3:00 PM</div></div><div class="pill-outline" style="background:var(--primary-tint); color:var(--primary-deep);">Live</div></div>
+  </div>
+  <div class="section-title">Completed</div>
+  <div class="card" style="margin:8px 20px;">
+    <div class="hstack"><div class="avatar" style="width:40px;height:40px; font-size:12px;">AV</div><div style="flex:1;"><div style="font-weight:700; font-size:13px;">Cleaning · Anita Verma</div><div style="font-size:11.5px;color:var(--muted);">12 Jul · ₹649</div></div><button class="link" onclick="goTo('ho-pro-profile','p1')">Rebook</button></div>
+  </div>
+  <div class="card" style="margin:8px 20px;">
+    <div class="hstack"><div class="avatar" style="width:40px;height:40px; font-size:12px;">DJ</div><div style="flex:1;"><div style="font-weight:700; font-size:13px;">AC Repair · Deepak Joshi</div><div style="font-size:11.5px;color:var(--muted);">2 Jul · ₹1,050</div></div><button class="link" onclick="goTo('ho-pro-profile','p3')">Rebook</button></div>
+  </div>
+`,
+
+'ho-favorites': ()=>`
+  <div class="topbar"><div class="iconbtn" onclick="goTo('ho-dashboard')">${I.back}</div><div><h2>Favorites &amp; referrals</h2></div></div>
+  <div class="section-title">Saved professionals</div>
+  ${proCardHTML('p2')}${proCardHTML('p1')}
+  <div class="card" style="margin:20px 20px; background:linear-gradient(135deg,#22262B,#3A2B1E); color:#fff; border:none;">
+    <div style="font-family:var(--font-d); font-weight:700; font-size:15px; margin-bottom:6px;">Refer &amp; earn ₹150</div>
+    <div style="font-size:12px; opacity:.8; line-height:1.5; margin-bottom:14px;">Invite friends to TrustFix. They get ₹100 off, you get ₹150 credit when they complete their first booking.</div>
+    <div class="hstack" style="background:rgba(255,255,255,0.12); border-radius:12px; padding:10px 12px;">
+      <span style="font-size:13px; font-weight:700; letter-spacing:.05em; flex:1;">TRUST-PRIYA24</span>
+      <button class="link" style="color:var(--primary); font-size:12px;" onclick="showToast('Referral code copied')">Copy</button>
+    </div>
+    <button class="btn" style="background:var(--primary); color:#fff; margin-top:12px;" onclick="showToast('Share sheet opened (demo)')">Share invite link</button>
+  </div>
+`,
+
+'ho-settings': ()=>`
+  <div class="topbar"><div class="iconbtn" onclick="goTo('ho-dashboard')">${I.back}</div><div><h2>Settings</h2></div></div>
+  <div class="hstack px" style="margin-bottom:6px;">
+    <div class="avatar" style="width:52px;height:52px; font-size:16px;">PS</div>
+    <div><div style="font-family:var(--font-d); font-weight:700; font-size:15px;">Priya Sharma</div><div style="font-size:12px;color:var(--muted);">+91 98xxxxxx00 · Homeowner</div></div>
+  </div>
+  <div class="section-title">Account</div>
+  ${settingsRow('Edit profile')}${settingsRow('Saved addresses')}${settingsRow('Payment methods')}
+  <div class="section-title">Preferences</div>
+  ${settingsRow('Push notifications', true)}${settingsRow('Location services', true)}
+  <div class="card" style="margin:10px 20px; background:var(--primary-tint); border:1px solid var(--primary-tint); cursor:pointer;" onclick="showToast('Feature upcoming')">
+    <div class="row-between">
+      <div>
+        <div style="font-size:13.5px; font-weight:700; color:var(--primary-deep);">🌐 Choose language</div>
+        <div style="font-size:11.5px; color:var(--primary-deep); margin-top:2px;">English · हिंदी (Hindi — upcoming)</div>
+      </div>
+      <span style="color:var(--primary-deep);">${I.chev}</span>
+    </div>
+  </div>
+  <div class="section-title">Support</div>
+  ${settingsRow('Report an issue')}
+  <div class="section-title">Switch mode</div>
+  <div class="px"><button class="btn btn-secondary" onclick="setRole('pro')">Switch to Professional mode</button></div>
+  <div class="px" style="margin-top:10px; margin-bottom:24px;"><button class="btn btn-danger-outline" onclick="showToast('Signed out (demo)','danger')">Log out</button></div>
+`,
+
+/* ---------------- PROFESSIONAL FLOW ---------------- */
+
+'pro-signup': ()=>`
+  <div class="topbar"><div class="iconbtn" onclick="goTo('role')">${I.back}</div><div><h2>Become a pro</h2><div class="sub">Step 1 of 3 · Verification</div></div></div>
+  <div class="progress-track"><div class="progress-fill" style="width:33%;"></div></div>
+  <div class="field"><label>Full name</label><input placeholder="e.g. Ravi Kumar"/></div>
+  <div class="field-row">
+    <div class="field"><label>Phone number</label><input placeholder="+91 98xxxxxx00"/></div>
+    <div class="field"><label>Age</label><input placeholder="34"/></div>
+  </div>
+  <div class="field">
+    <label>Government ID</label>
+    <div style="border:1.5px dashed var(--border); border-radius:16px; padding:22px; text-align:center; cursor:pointer; background:var(--surface);" onclick="showToast('ID uploaded — verifying…')">
+      ${I.id}
+      <div style="font-size:12.5px; font-weight:700; margin-top:8px;">Upload Aadhaar / Passport / DL</div>
+      <div style="font-size:11px; color:var(--muted); margin-top:2px;">Used only for identity verification</div>
+    </div>
+  </div>
+  <div class="card" style="margin:14px 20px; background:var(--success-tint); border:none; display:flex; gap:10px; align-items:center;">
+    <div style="width:34px;height:34px;border-radius:10px;background:#fff; display:flex;align-items:center;justify-content:center;">${I.shield}</div>
+    <div style="font-size:11.5px; color:#0F6B45; line-height:1.4;">Verification usually takes under 24 hours. You'll be notified once approved.</div>
+  </div>
+  <div style="padding:16px 20px 24px;"><button class="btn btn-primary" onclick="goTo('pro-profile')">Continue</button></div>
+`,
+
+'pro-profile': ()=>{
+  const allOn = DAY_LIST.every(d => state.availDays[d]);
+  return `
+  <div class="topbar"><div class="iconbtn" onclick="goTo('pro-signup')">${I.back}</div><div><h2>Build your profile</h2><div class="sub">Step 2 of 3 · Profile creation</div></div></div>
+  <div class="progress-track"><div class="progress-fill" style="width:66%;"></div></div>
+  <div style="text-align:center; padding:8px 0 4px;">
+    <div style="width:88px;height:88px;border-radius:50%; background:var(--surface); border:1.5px dashed var(--border); margin:0 auto; display:flex; align-items:center; justify-content:center; cursor:pointer;" onclick="showToast('Photo picker opened (demo)')">${I.camera}</div>
+    <div style="font-size:11.5px; color:var(--muted); margin-top:8px;">Add profile picture</div>
+  </div>
+  <div class="field"><label>Primary service</label><select><option>Electrician</option><option>Plumber</option><option>Carpenter</option><option>Painter</option><option>Mechanic</option><option>AC Repair</option><option>Cleaning</option><option>Pest Control</option></select></div>
+  <div class="field-row">
+    <div class="field"><label>Years of experience</label><input placeholder="8"/></div>
+    <div class="field"><label>Price range</label><input placeholder="₹299 – ₹650"/></div>
+  </div>
+  <div class="field"><label>Certifications <span style="color:var(--muted-2); font-weight:400;">(optional)</span></label><input placeholder="e.g. ITI Electrical, Licensed Class-B"/></div>
+  <div class="field"><label>Bio</label><textarea placeholder="Tell homeowners about your experience and specialties...">8 years fixing home electrical issues — wiring, fittings, emergency repairs. I explain pricing before I start.</textarea></div>
+  <div class="field"><label>Service area</label><input value="Noida Sector 40–75, within 10 km"/></div>
+  <div class="field">
+    <label>Availability</label>
+    <div class="chiprow" style="padding:0;">
+      <div class="chip ${allOn?'active':''}" style="font-weight:700;" onclick="toggleAllDays()">All days</div>
+      ${DAY_LIST.map(d=>`<div class="chip ${state.availDays[d]?'active':''}" onclick="toggleDay('${d}')">${d}</div>`).join('')}
+    </div>
+  </div>
+  <div style="padding:16px 20px 24px;"><button class="btn btn-primary" onclick="goTo('pro-dashboard'); showToast('Profile submitted for review','success')">Submit profile</button></div>
+`;},
+
+'pro-dashboard': ()=>`
+  <div class="topbar">
+    <div><div class="sub" style="color:var(--muted);">Welcome back</div><h2>Ravi Kumar</h2></div>
+    <div class="spacer"></div>
+    <div class="iconbtn" style="position:relative;" onclick="goTo('pro-request')">${I.bell}<span class="notif-dot"></span></div>
+    <div class="avatar" style="width:36px;height:36px;font-size:12px; cursor:pointer;" onclick="goTo('pro-profile')">RK</div>
+  </div>
+  <div class="hstack px" style="gap:10px; flex-wrap:wrap;">
+    <div class="badge-verified">${I.shield}Verified Pro</div>
+    <div class="pill-outline" style="background:var(--success-tint); color:var(--success); border:none;">● Online — accepting jobs</div>
+  </div>
+  <div class="wallet-hero">
+    <div class="lab">Today's earnings</div>
+    <div class="amt">₹1,240</div>
+    <div class="hstack" style="gap:18px; flex-wrap:wrap;">
+      <div><div style="font-size:11px; opacity:.65;">Jobs today</div><div style="font-weight:700; font-size:13px;">3</div></div>
+      <div><div style="font-size:11px; opacity:.65;">Rating</div><div style="font-weight:700; font-size:13px;">4.8 ★</div></div>
+      <div style="margin-left:auto;"><button class="link" style="color:var(--primary); background:none; border:none;" onclick="goTo('pro-earnings')">View wallet →</button></div>
+    </div>
+  </div>
+  <div class="search-pill" style="margin-top:2px;">${I.search}<input placeholder="Search your job history"/></div>
+  <div class="row-between px" style="margin-top:8px;">
+    <div class="section-title tight" style="margin:0;">Recent requests</div>
+    <span class="pill-outline">Filtered: Electrician</span>
+  </div>
+  <div class="card" style="margin:8px 20px; cursor:pointer;" onclick="goTo('pro-request')">
+    <div class="row-between"><span style="font-family:var(--font-d); font-weight:700; font-size:13.5px;">Fan buzzing / won't switch on</span><span class="pill-outline" style="background:var(--primary-tint); color:var(--primary-deep);">New</span></div>
+    <div style="font-size:12px; color:var(--muted); margin:6px 0;">B-42, Sector 62, Noida · 2.1 km away</div>
+    <div class="row-between" style="font-size:12px;"><span style="color:var(--muted);">Today, 3:00 PM</span><span style="font-weight:700; color:var(--primary-deep);">₹400–700 budget</span></div>
+  </div>
+  <div class="card" style="margin:8px 20px; opacity:.6;">
+    <div class="row-between"><span style="font-family:var(--font-d); font-weight:700; font-size:13.5px;">Switchboard replacement</span><span class="pill-outline">Accepted</span></div>
+    <div style="font-size:12px; color:var(--muted); margin:6px 0;">Sector 55, Noida · Tomorrow, 11 AM</div>
+  </div>
+  <div style="padding:16px 20px 6px;"><button class="btn btn-primary" onclick="goTo('pro-services')">${I.plus} Add a new service</button></div>
+`,
+
+'pro-request': ()=>`
+  <div class="topbar"><div class="iconbtn" onclick="goTo('pro-dashboard')">${I.back}</div><div><h2>Incoming request</h2></div></div>
+  <div class="card" style="margin:8px 20px;">
+    <div class="row-between" style="margin-bottom:10px;"><span style="font-family:var(--font-d); font-weight:700; font-size:14px;">Electrical repair</span><span class="pill-outline" style="background:var(--primary-tint); color:var(--primary-deep);">New request</span></div>
+    <div style="font-size:13px; color:var(--ink); line-height:1.5; margin-bottom:12px; background:var(--surface); padding:10px 12px; border-radius:12px;">"Living room fan makes a buzzing noise and sometimes won't switch on."</div>
+    <div class="row-between" style="font-size:12.5px; margin-bottom:8px;"><span style="color:var(--muted);">Professional required</span><span style="font-weight:700;">Electrician</span></div>
+    <div class="row-between" style="font-size:12.5px; margin-bottom:8px;"><span style="color:var(--muted);">Location</span><span style="font-weight:700;">B-42, Sector 62, Noida</span></div>
+    <div class="row-between" style="font-size:12.5px; margin-bottom:8px;"><span style="color:var(--muted);">Preferred time</span><span style="font-weight:700;">Today, 3:00 PM</span></div>
+    <div class="row-between" style="font-size:12.5px;"><span style="color:var(--muted);">Budget</span><span style="font-weight:700; color:var(--primary-deep);">₹400 – ₹700</span></div>
+  </div>
+  <div class="hstack px" style="gap:10px;">
+    <div class="avatar" style="width:38px;height:38px; font-size:12px;">PS</div>
+    <div><div style="font-weight:700; font-size:12.5px;">Priya Sharma</div><div style="font-size:11px; color:var(--muted);">4.9★ homeowner · 12 bookings</div></div>
+  </div>
+  <div class="chiprow" style="margin-top:14px;"><div class="skeleton" style="width:90px;height:70px; flex-shrink:0;"></div><div class="skeleton" style="width:90px;height:70px; flex-shrink:0;"></div></div>
+  <div style="padding:18px 20px 24px;">
+    <div class="btn-row">
+      <button class="btn btn-danger-outline" onclick="goTo('pro-dashboard'); showToast('Request declined','danger')">Decline</button>
+      <button class="btn btn-primary" onclick="goTo('pro-navigate'); showToast('Request accepted! Navigate to customer','success')">Accept</button>
+    </div>
+  </div>
+`,
+
+'pro-navigate': ()=>`
+  <div class="topbar"><div class="iconbtn" onclick="goTo('pro-dashboard')">${I.back}</div><div><h2>En route to customer</h2><div class="sub">Booking #TF-8842</div></div></div>
+  <div class="map-frame">
+    <div class="map-route"></div>
+    <div class="map-pin" style="left:16%; top:58%;">${I.pin}</div>
+    <div class="map-pin home" style="left:74%; top:32%;">${I.pin}</div>
+    <div class="map-eta">📍 Sharing live location</div>
+  </div>
+  <div class="card" style="margin:12px 20px; display:flex; align-items:center; gap:12px;">
+    <div class="avatar">PS</div>
+    <div style="flex:1;"><div class="pro-name">Priya Sharma</div><div class="pro-meta">B-42, Sector 62, Noida · 2.1 km</div></div>
+    <div class="iconbtn" onclick="showToast('Calling Priya Sharma…')">${I.phone}</div>
+    <div class="iconbtn" onclick="showToast('Opening chat')">${I.chat}</div>
+  </div>
+  <div class="section-title">Job checklist</div>
+  <div class="card" style="margin:8px 20px;">
+    <div class="hstack" style="margin-bottom:10px;"><input type="checkbox" checked style="width:16px;height:16px;"/><span style="font-size:13px;">Confirmed with customer</span></div>
+    <div class="hstack" style="margin-bottom:10px;"><input type="checkbox" style="width:16px;height:16px;"/><span style="font-size:13px;">Arrived at location</span></div>
+    <div class="hstack"><input type="checkbox" style="width:16px;height:16px;"/><span style="font-size:13px;">Work completed</span></div>
+  </div>
+  <div style="padding:16px 20px 24px;"><button class="btn btn-primary" onclick="showToast('Marked as arrived — customer notified','success')">Mark as arrived</button></div>
+`,
+
+'pro-earnings': ()=>{
+  const period = state.earningsPeriod;
+  const balances = {'This week':'₹8,460','This month':'₹31,240','All time':'₹1,84,900'};
+  const bars = {
+    'This week':[40,65,50,80,55,90,30],
+    'This month':[55,70,40,85,60,75,50,65,45,80,90,60],
+    'All time':[30,50,45,60,70,55,80,65,75,90,60,70]
+  };
+  return `
+  <div class="topbar"><div class="iconbtn" onclick="goTo('pro-dashboard')">${I.back}</div><div><h2>Earnings &amp; wallet</h2></div></div>
+  <div class="wallet-hero">
+    <div class="lab">Available balance</div>
+    <div class="amt">${balances[period]}</div>
+    <button class="btn" style="background:var(--primary); color:#fff;" onclick="showToast('Withdrawal initiated to bank ••3421','success')">Withdraw to bank</button>
+  </div>
+  <div class="chiprow">
+    <div class="chip ${period==='This week'?'active':''}" onclick="selectEarningsPeriod('This week')">This week</div>
+    <div class="chip ${period==='This month'?'active':''}" onclick="selectEarningsPeriod('This month')">This month</div>
+    <div class="chip ${period==='All time'?'active':''}" onclick="selectEarningsPeriod('All time')">All time</div>
+  </div>
+  <div class="card" style="margin:10px 20px; display:flex; align-items:end; gap:8px; height:120px; padding-top:20px;">
+    ${bars[period].map(h=>`<div style="flex:1; background:linear-gradient(180deg,var(--primary),var(--primary-tint)); border-radius:6px 6px 2px 2px; height:${h}%;"></div>`).join('')}
+  </div>
+  <div class="section-title">Payment history</div>
+  ${walletRow('Electrical repair · Priya S.','Today, 3:42 PM','+₹569')}
+  ${walletRow('Switchboard fitting · Amit R.','Yesterday','+₹850')}
+  ${walletRow('Withdrawal to bank ••3421','12 Jul','−₹5,000')}
+  ${walletRow('Fan installation · Neha G.','10 Jul','+₹420')}
+`;},
+
+'pro-services': ()=>`
+  <div class="topbar"><div class="iconbtn" onclick="goTo('pro-dashboard')">${I.back}</div><div><h2>Edit services</h2></div></div>
+  <div class="section-title">Your services</div>
+  ${proServices.map(s => editingService === s.id ? `
+    <div class="card" style="margin:8px 20px;">
+      <div class="field" style="margin:0 0 10px;"><label>Service name</label><input id="edit-name-${s.id}" value="${s.name}"/></div>
+      <div class="field" style="margin:0 0 10px;"><label>Price</label><input id="edit-price-${s.id}" value="${s.price}"/></div>
+      <div class="field" style="margin:0 0 12px;"><label>Availability</label><input id="edit-avail-${s.id}" value="${s.avail}"/></div>
+      <div class="btn-row">
+        <button class="btn btn-secondary btn-sm" style="flex:1;" onclick="cancelEditService()">Cancel</button>
+        <button class="btn btn-primary btn-sm" style="flex:1;" onclick="saveEditService('${s.id}')">Save</button>
+      </div>
+    </div>
+  ` : `
+    <div class="card" style="margin:8px 20px;">
+      <div class="row-between"><span style="font-family:var(--font-d); font-weight:700; font-size:13.5px;">${s.name}</span><span class="pill-outline" style="background:var(--success-tint); color:var(--success); border:none;">Active</span></div>
+      <div style="font-size:12px; color:var(--muted); margin:6px 0;">${s.price} · ${s.avail}</div>
+      <button class="link" onclick="startEditService('${s.id}')">Edit</button>
+    </div>
+  `).join('')}
+  <div class="divider"></div>
+  <div class="section-title">Add a new service</div>
+  <div class="field"><label>Service name</label><input id="newServiceName" placeholder="e.g. Emergency wiring repair"/></div>
+  <div class="field-row">
+    <div class="field"><label>Price</label><input id="newServicePrice" placeholder="₹500"/></div>
+    <div class="field"><label>Available on</label><input id="newServiceAvail" placeholder="Mon–Sat"/></div>
+  </div>
+  <div class="field"><label>Available in area</label><input id="newServiceArea" placeholder="Sector 40–75, Noida"/></div>
+  <div style="padding:14px 20px 24px;"><button class="btn btn-primary" onclick="addNewService()">Confirm</button></div>
+`,
+
+'pro-reviews': ()=>`
+  <div class="topbar"><div class="iconbtn" onclick="goTo('pro-dashboard')">${I.back}</div><div><h2>Reviews received</h2></div></div>
+  <div class="hstack px" style="gap:18px;">
+    <div style="text-align:center;"><div style="font-family:var(--font-d); font-weight:800; font-size:22px;">4.8</div><div style="font-size:11px; color:var(--muted);">Overall rating</div></div>
+    <div style="flex:1;">
+      ${[5,4,3,2,1].map(n=>`<div class="hstack" style="gap:6px; margin-bottom:3px;"><span style="font-size:10px; color:var(--muted); width:8px;">${n}</span><div style="flex:1; height:5px; background:var(--border); border-radius:99px; overflow:hidden;"><div style="width:${n===5?78:n===4?18:n===3?3:1}%; height:100%; background:var(--gold);"></div></div></div>`).join('')}
+    </div>
+  </div>
+  <div class="section-title">Recent reviews</div>
+  <div class="card" style="margin:8px 20px;">
+    <div class="row-between"><span style="font-weight:700; font-size:12.5px;">Customer #2 liked your work!</span><span class="stars">★★★★☆</span></div>
+    <p style="font-size:12.5px; color:var(--muted); margin:8px 0 0;">"We appreciated your neat work!"</p>
+    <div class="pill-outline" style="margin-top:8px; background:var(--success-tint); color:var(--success); border:none; display:inline-block;">Amount credited: ₹569</div>
+  </div>
+  <div class="card" style="margin:8px 20px;">
+    <div class="row-between"><span style="font-weight:700; font-size:12.5px;">Amit R.</span><span class="stars">★★★★★</span></div>
+    <p style="font-size:12.5px; color:var(--muted); margin:8px 0 0;">"Quick, professional, and fairly priced. Highly recommend."</p>
+  </div>
+`,
+
+};
+
+/* ======================= HELPER BUILDERS ======================= */
+function proCardHTML(id){
+  const p = PROS[id];
+  return `
+  <div class="pro-card" onclick="goTo('ho-pro-profile','${id}')">
+    <div class="avatar">${p.initials}</div>
+    <div style="flex:1;">
+      <div class="pro-name-row"><span class="pro-name">${p.name}</span><span class="badge-verified">${I.shield}Verified</span></div>
+      <div class="pro-meta">${p.service} · ${p.jobs}</div>
+      <div class="rating-row"><span class="stars">★★★★★</span><span style="font-size:11.5px; color:var(--muted); font-weight:600;">${p.rating}</span></div>
+    </div>
+    <div style="display:flex; flex-direction:column; align-items:flex-end; gap:10px;">
+      <span onclick="event.stopPropagation(); toggleFav('${id}', this)">${favorited[id] ? I.heartFill : I.heart}</span>
+      <span class="price-tag" style="margin-left:0;">${p.price}</span>
+    </div>
+  </div>`;
+}
+function settingsRow(label, isToggle){
+  return `<div class="row-between px" style="padding-top:11px; padding-bottom:11px; border-bottom:1px solid var(--border);">
+    <span style="font-size:13.5px; font-weight:500;">${label}</span>
+    ${isToggle ? `<div onclick="this.classList.toggle('on')" style="width:40px;height:24px;border-radius:99px;background:var(--primary); position:relative; cursor:pointer;"><div style="width:18px;height:18px;border-radius:50%; background:#fff; position:absolute; top:3px; right:3px; box-shadow:0 1px 3px rgba(0,0,0,0.2);"></div></div>` : `<span style="color:var(--muted-2);">${I.chev}</span>`}
+  </div>`;
+}
+function walletRow(title, sub, amt){
+  const positive = amt.startsWith('+');
+  return `<div class="row-between px" style="padding:10px 20px;">
+    <div><div style="font-size:13px; font-weight:600;">${title}</div><div style="font-size:11px; color:var(--muted); margin-top:2px;">${sub}</div></div>
+    <span style="font-family:var(--font-d); font-weight:700; font-size:13px; color:${positive ? 'var(--success)' : 'var(--ink)'};">${amt}</span>
+  </div>`;
+}
+
+/* ======================= RENDER ======================= */
+function renderScreen(){
+  document.getElementById('screenBody').innerHTML = tpl[currentScreen] ? tpl[currentScreen]() : `<div class="empty-state"><div class="empty-ic">${I.bell}</div><h3>Screen not found</h3><p>This screen hasn't been wired up yet.</p></div>`;
+}
+function renderAll(){
+  document.body.classList.toggle('onboarding', ONBOARDING.has(currentScreen));
+  renderRoleToggle();
+  renderSidebarAndDrawer();
+  renderBottomTab();
+  renderScreen();
+  closeDrawer();
+  window.scrollTo(0, 0);
+}
+
+if (!location.hash) { location.hash = '#/role'; }
+applyRoute();
+</script>
+</body>
+</html>
